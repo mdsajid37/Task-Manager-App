@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TeamFlow - Task Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/sortablejs@1.14.0/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+        
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: #f9fafb;
+        }
+        
+        .task-card {
+            transition: all 0.2s ease;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .priority-high {
+            border-left-color: var(--danger);
+        }
+        
+        .priority-medium {
+            border-left-color: var(--warning);
+        }
+        
+        .priority-low {
+            border-left-color: var(--secondary);
+        }
+        
+        .drag-handle {
+            cursor: move;
+        }
+        
+        .kanban-column {
+            min-height: 400px;
+        }
+        
+        #notification-bell.active {
+            animation: ring 0.5s ease infinite;
+        }
+        
+        @keyframes ring {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(15deg); }
+            75% { transform: rotate(-15deg); }
+        }
+        
+        .collaborator-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+        }
+        
+        .task-tag {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <div class="hidden md:flex md:flex-shrink-0 w-64 bg-white border-r border-gray-200 flex-col">
+            <div class="flex items-center justify-center h-16 px-4">
+                <div class="flex items-center">
+                    <!-- <img src="https://images.unsplash.com/photo-1677442135698-57450f6bd9ff?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=40&h=40" alt="Modern blue and purple abstract logo representing teamwork flow" class="h-8 w-8 rounded-md"> -->
+                    <span class="ml-2 text-xl font-bold text-gray-800">TeamFlow</span>
+                </div>
+            </div>
+            <div class="flex-1 flex flex-col overflow-y-auto">
+                <nav class="flex-1 px-2 py-4 space-y-1">
+                    <a href="#" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md bg-indigo-100 text-indigo-700">
+                        <svg class="mr-3 h-5 w-5 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                        My Tasks
+                    </a>
+                    <a href="#" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-gray-100 text-gray-700">
+                        <svg class="mr-3 h-5 w-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        Team Tasks
+                    </a>
+                    <a href="#" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-gray-100 text-gray-700">
+                        <svg class="mr-3 h-5 w-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        Calendar
+                    </a>
+                    <a href="#" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-gray-100 text-gray-700">
+                        <svg class="mr-3 h-5 w-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c-.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        Settings
+                    </a>
+                </nav>
+                
+                <div class="px-4 py-4 border-t border-gray-200">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <img class="h-10 w-10 rounded-full" src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=100&h=100" alt="Professional headshot of Sarah Johnson smiling">
+                        </div>
+                        <div class="ml-3">
+                            <div class="text-sm font-medium text-gray-800">Sarah Johnson</div>
+                            <div class="text-xs text-gray-500">sarah@example.com</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Top navigation -->
+            <div class="bg-white border-b border-gray-200 flex-shrink-0">
+                <div class="flex items-center justify-between px-4 h-16">
+                    <div class="flex items-center">
+                        <button class="md:hidden text-gray-500">
+                            <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                        </button>
+                        <h1 class="ml-2 text-xl font-semibold text-gray-800">Project Dashboard</h1>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <button id="notification-bell" class="relative text-gray-500 hover:text-gray-700">
+                            <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                            </svg>
+                            <span class="absolute top-0 right-0 block h-2 w-2 rounded-full bg-red-500"></span>
+                        </button>
+                        
+                        <button class="bg-indigo-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-indigo-700">
+                            Create Task
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex-1 overflow-auto">
+                <div class="p-4 md:p-6">
+                    <!-- Project Header -->
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800">Website Redesign Project</h2>
+                            <p class="text-gray-600">Marketing Campaign for Q4</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <div class="relative">
+                                <div class="flex -space-x-2">
+                                    <img class="collaborator-avatar" src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=100&h=100" alt="Team member John Doe profile picture">
+                                    <img class="collaborator-avatar" src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=100&h=100" alt="Team member Jane Smith profile picture">
+                                    <img class="collaborator-avatar" src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=100&h=100" alt="Team member Alex Johnson profile picture">
+                                </div>
+                                <span class="absolute -bottom-2 -right-2 bg-indigo-600 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">+2</span>
+                            </div>
+                            <button class="ml-2 text-gray-500 hover:text-gray-700">
+                                <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Kanban Board -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Backlog Column -->
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                            <div class="bg-gray-50 px-4 py-3 border-b border-gray-200">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="font-medium text-gray-800">Backlog</h3>
+                                    <span class="bg-gray-200 text-gray-800 text-xs px-2 py-1 rounded-full">12</span>
+                                </div>
+                            </div>
+                            <div id="backlog-column" class="kanban-column p-2 space-y-2 min-h-[400px]">
+                                <!-- Task Cards -->
+                                <div class="task-card bg-white rounded-md shadow-sm border border-gray-200 p-3">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <div class="flex items-center justify-between mb-1">
+                                                <h4 class="font-medium text-gray-800">Design homepage mockup</h4>
+                                                <div class="flex items-center space-x-1 ml-2">
+                                                    <img class="collaborator-avatar" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=100&h=100" alt="Designer profile picture">
+                                                </div>
+                                            </div>
+                                            <p class="text-sm text-gray-600 mb-2">Create initial homepage concepts for client review</p>
+                                            <div class="flex items-center space-x-2 mb-2">
+                                                <span class="task-tag bg-purple-100 text-purple-800">Design</span>
+                                                <span class="task-tag bg-blue-100 text-blue-800">UI</span>
+                                            </div>
+                                        </div>
+                                        <svg class="drag-handle h-5 w-5 text-gray-400 hover:text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                                        </svg>
+                                    </div>
+                                    <div class="flex items-center justify-between pt-2 border-t border-gray-100 mt-2">
+                                        <div class="flex items-center space-x-2">
+                                            <svg class="h-4 w-4 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                            </svg>
+                                            <span class="text-xs text-gray-500">Due: May 15</span>
+                                        </div>
+                                        <span class="priority-high px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">High</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="task-card bg-white rounded-md shadow-sm border border-gray-200 p-3">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <div class="flex items-center justify-between mb-1">
+                                                <h4 class="font-medium text-gray-800">Setup project management board</h4>
+                                            </div>
+                                            <p class="text-sm text-gray-600 mb-2">Configure all columns and automation rules</p>
+                                        </div>
+                                        <svg class="drag-handle h-5 w-5 text-gray-400 hover:text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                                        </svg>
+                                    </div>
+                                    <div class="flex items-center justify-between pt-2 border-t border-gray-100 mt-2">
+                                        <div class="flex items-center space-x-2">
+                                            <svg class="h-4 w-4 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                            </svg>
+                                            <span class="text-xs text-gray-500">Due: May 10</span>
+                                        </div>
+                                        <span class="priority-medium px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Medium</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 px-4 py-3 border-t border-gray-200">
+                                <button class="text-indigo-600 text-sm font-medium hover:text-indigo-700">
+                                    + Add task
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- In Progress Column -->
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                            <div class="bg-gray-50 px-4 py-3 border-b border-gray-200">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="font-medium text-gray-800">In Progress</h3>
+                                    <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">5</span>
+                                </div>
+                            </div>
+                            <div id="progress-column" class="kanban-column p-2 space-y-2 min-h-[400px]">
+                                <div class="task-card bg-white rounded-md shadow-sm border border-gray-200 p-3">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <div class="flex items-center justify-between mb-1">
+                                                <h4 class="font-medium text-gray-800">Develop user authentication</h4>
+                                                <div class="flex items-center space-x-1 ml-2">
+                                                    <img class="collaborator-avatar" src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=100&h=100" alt="Developer profile picture">
+                                                </div>
+                                            </div>
+                                            <p class="text-sm text-gray-600 mb-2">Implement secure login and registration system</p>
+                                            <div class="flex items-center space-x-2 mb-2">
+                                                <span class="task-tag bg-green-100 text-green-800">Backend</span>
+                                                <span class="task-tag bg-indigo-100 text-indigo-800">Security</span>
+                                            </div>
+                                        </div>
+                                        <svg class="drag-handle h-5 w-5 text-gray-400 hover:text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                                        </svg>
+                                    </div>
+                                    <div class="flex items-center justify-between pt-2 border-t border-gray-100 mt-2">
+                                        <div class="flex items-center space-x-2">
+                                            <svg class="h-4 w-4 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                            </svg>
+                                            <span class="text-xs text-gray-500">Due: May 20</span>
+                                        </div>
+                                        <span class="priority-high px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">High</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="task-card bg-white rounded-md shadow-sm border border-gray-200 p-3">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <div class="flex items-center justify-between mb-1">
+                                                <h4 class="font-medium text-gray-800">Content strategy planning</h4>
+                                                <div class="flex items-center space-x-1 ml-2">
+                                                    <img class="collaborator-avatar" src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=100&h=100" alt="Content strategist profile picture">
+                                                </div>
+                                            </div>
+                                            <p class="text-sm text-gray-600 mb-2">Develop SEO-optimized content outline</p>
+                                        </div>
+                                        <svg class="drag-handle h-5 w-5 text-gray-400 hover:text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                                        </svg>
+                                    </div>
+                                    <div class="flex items-center justify-between pt-2 border-t border-gray-100 mt-2">
+                                        <div class="flex items-center space-x-2">
+                                            <svg class="h-4 w-4 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                            </svg>
+                                            <span class="text-xs text-gray-500">Due: May 18</span>
+                                        </div>
+                                        <span class="priority-medium px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Medium</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 px-4 py-3 border-t border-gray-200">
+                                <button class="text-indigo-600 text-sm font-medium hover:text-indigo-700">
+                                    + Add task
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Completed Column -->
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                            <div class="bg-gray-50 px-4 py-3 border-b border-gray-200">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="font-medium text-gray-800">Completed</h3>
+                                    <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">8</span>
+                                </div>
+                            </div>
+                            <div id="completed-column" class="kanban-column p-2 space-y-2 min-h-[400px]">
+                                <div class="task-card bg-white rounded-md shadow-sm border border-gray-200 p-3 opacity-70">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <div class="flex items-center justify-between mb-1">
+                                                <h4 class="font-medium text-gray-800 line-through">Project kickoff meeting</h4>
+                                                <div class="flex items-center space-x-1 ml-2">
+                                                    <img class="collaborator-avatar" src="https://images.unsplash.com/photo-1580489944761-15a19d654956?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=100&h=100" alt="Project manager profile picture">
+                                                </div>
+                                            </div>
+                                            <p class="text-sm text-gray-600 mb-2 line-through">Discuss project goals and timeline with all stakeholders</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between pt-2 border-t border-gray-100 mt-2">
+                                        <div class="flex items-center space-x-2">
+                                            <svg class="h-4 w-4 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                            </svg>
+                                            <span class="text-xs text-gray-500">Completed: May 5</span>
+                                        </div>
+                                        <span class="priority-low px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Low</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="task-card bg-white rounded-md shadow-sm border border-gray-200 p-3 opacity-70">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <div class="flex items-center justify-between mb-1">
+                                                <h4 class="font-medium text-gray-800 line-through">Setup development environment</h4>
+                                            </div>
+                                            <p class="text-sm text-gray-600 mb-2 line-through">Configure all tools and dependencies</p>
+                                            <div class="flex items-center space-x-2 mb-2">
+                                                <span class="task-tag bg-gray-100 text-gray-800 line-through">Setup</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between pt-2 border-t border-gray-100 mt-2">
+                                        <div class="flex items-center space-x-2">
+                                            <svg class="h-4 w-4 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                            </svg>
+                                            <span class="text-xs text-gray-500">Completed: May 8</span>
+                                        </div>
+                                        <span class="priority-medium px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Medium</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 px-4 py-3 border-t border-gray-200">
+                                <button class="text-indigo-600 text-sm font-medium hover:text-indigo-700">
+                                    + Add task
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Modal (hidden by default) -->
+    <div id="task-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+            <div class="flex justify-between items-center px-6 py-4 border-b border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-800">New Task</h3>
+                <button id="close-modal" class="text-gray-500 hover:text-gray-700">
+                    <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="px-6 py-4">
+                <form>
+                    <div class="mb-4">
+                        <label for="task-title" class="block text-sm font-medium text-gray-700 mb-1">Title</label>
+                        <input type="text" id="task-title" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="task-description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                        <textarea id="task-description" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Assignee</label>
+                        <div class="flex space-x-2">
+                            <img class="collaborator-avatar" src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=100&h=100" alt="Team member John Doe profile picture">
+                            <img class="collaborator-avatar" src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=100&h=100" alt="Team member Jane Smith profile picture">
+                            <button class="text-gray-400 hover:text-gray-600">
+                                <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label for="due-date" class="block text-sm font-medium text-gray-700 mb-1">Due Date</label>
+                            <input type="date" id="due-date" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label for="priority" class="block text-sm font-medium text-gray-700 mb-1">Priority</label>
+                            <select id="priority" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                                <option>Low</option>
+                                <option>Medium</option>
+                                <option>High</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tags</label>
+                        <div class="flex space-x-2">
+                            <span class="task-tag bg-blue-100 text-blue-800">Development</span>
+                            <span class="task-tag bg-green-100 text-green-800">Design</span>
+                            <button class="text-gray-400 hover:text-gray-600">
+                                <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="px-6 py-4 border-t border-gray-200 flex justify-end space-x-3">
+                <button id="cancel-task" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+                    Cancel
+                </button>
+                <button class="px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700">
+                    Create Task
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize drag and drop functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize kanban columns
+            new Sortable(document.getElementById('backlog-column'), {
+                group: 'shared',
+                animation: 150,
+                ghostClass: 'ghost-card',
+                dragClass: 'dragging-card',
+                handle: '.drag-handle'
+            });
+
+            new Sortable(document.getElementById('progress-column'), {
+                group: 'shared',
+                animation: 150,
+                ghostClass: 'ghost-card',
+                dragClass: 'dragging-card',
+                handle: '.drag-handle'
+            });
+
+            new Sortable(document.getElementById('completed-column'), {
+                group: 'shared',
+                animation: 150,
+                ghostClass: 'ghost-card',
+                dragClass: 'dragging-card',
+                handle: '.drag-handle'
+            });
+
+            // Modal control
+            const taskModal = document.getElementById('task-modal');
+            const closeModal = document.getElementById('close-modal');
+            const cancelTask = document.getElementById('cancel-task');
+            
+            document.querySelector('.bg-indigo-600').addEventListener('click', function() {
+                taskModal.classList.remove('hidden');
+            });
+            
+            closeModal.addEventListener('click', function() {
+                taskModal.classList.add('hidden');
+            });
+            
+            cancelTask.addEventListener('click', function() {
+                taskModal.classList.add('hidden');
+            });
+
+            // Notification bell animation
+            const notificationBell = document.getElementById('notification-bell');
+            
+            notificationBell.addEventListener('mouseenter', function() {
+                this.classList.add('active');
+            });
+            
+            notificationBell.addEventListener('mouseleave', function() {
+                this.classList.remove('active');
+            });
+            
+            // Task hover effect
+            document.querySelectorAll('.task-card').forEach(card => {
+                card.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-2px)';
+                    this.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1)';
+                });
+                
+                card.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0)';
+                    this.style.boxShadow = '';
+                });
+            });
+
+            // Sample reminder functionality
+            setInterval(function() {
+                const now = new Date();
+                const hour = now.getHours();
+                
+                if (hour === 10 || hour === 15) {
+                    Swal.fire({
+                        title: 'Upcoming Tasks Reminder',
+                        html: '<div class="text-left"><p class="mb-2">You have 3 tasks due today:</p>' +
+                              '<ul class="list-disc ml-4"><li>Design homepage mockup</li>' +
+                              '<li>Develop user authentication</li>' +
+                              '<li>Content strategy planning</li></ul></div>',
+                        icon: 'info',
+                        confirmButtonText: 'Got it!'
+                    });
+                }
+            }, 3600000); // Check every hour
+        });
+    </script>
+</body>
+</html>
